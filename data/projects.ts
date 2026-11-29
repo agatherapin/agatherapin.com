@@ -121,10 +121,18 @@ export const projects: Project[] = [
         link: { href: 'https://lapampamedia.fr', label: { fr: 'Visiter le site', en: 'Visit the website' } },
         chapters: [
             {
+                // BROUILLON à relire (texte écrit par Claude d'après la fiche du projet).
+                kind: 'context',
+                text: {
+                    fr: 'Les médias culturels parlent surtout de Paris et des grandes métropoles : les scènes créatives des autres villes et des campagnes y ont peu de place. J\'ai voulu créer un média qui leur soit consacré, pour faire découvrir des artistes émergents et les événements qui font vivre ces scènes. Un projet personnel mené de l\'idée à la mise en ligne : ligne éditoriale, identité, rédaction, motion et site.',
+                    en: 'Cultural media mostly cover Paris and the big cities: creative scenes elsewhere, in smaller towns and the countryside, get little space. I wanted to create a media dedicated to them, to showcase emerging artists and the events that keep these scenes alive. A personal project taken from idea to launch: editorial line, identity, writing, motion and website.',
+                },
+                media: ['/img/la_pampa/page_1.webp'],
+            },
+            {
                 kind: 'final',
                 media: [
                     `video:${R2}/motion-la-pampa.mp4`,
-                    '/img/la_pampa/page_1.webp',
                     '/img/la_pampa/page_2.webp',
                     '/img/la_pampa/page_3.webp',
                     '/img/la_pampa/page_4.webp',
@@ -168,9 +176,17 @@ export const projects: Project[] = [
         ],
         chapters: [
             {
+                // BROUILLON à relire (texte écrit par Claude d'après la fiche du projet).
+                kind: 'context',
+                text: {
+                    fr: 'Tamisée est une association nantaise qui fait vivre la culture et la musique underground à travers des concerts et des événements. Pour sa collection de merch « Raised behind the scenes », il fallait des images fidèles à cet univers. Pendant mon stage, j\'ai co-dirigé avec @zero.to.death le shooting photo et vidéo, organisé autour du concert de 8ruki et Rowjay au Ferrailleur, et réalisé un scan 3D.',
+                    en: 'Tamisée is a Nantes association that keeps underground music and culture alive through concerts and events. Its merch collection, “Raised behind the scenes”, needed images true to that world. During my internship, I co-directed the photo and video shoot with @zero.to.death, built around the 8ruki and Rowjay concert at Le Ferrailleur, and made a 3D scan.',
+                },
+                media: ['/img/tamisee/39440031.webp'],
+            },
+            {
                 kind: 'final',
                 media: [
-                    '/img/tamisee/39440031.webp',
                     '/img/tamisee/IMG_8408-2.webp',
                     '/img/tamisee/img8317.webp',
                     '/img/tamisee/39450025.webp',
@@ -272,6 +288,15 @@ export const projects: Project[] = [
         tools: ['Illustrator', 'Photoshop', 'InDesign'],
         chapters: [
             {
+                // BROUILLON à relire (texte écrit par Claude d'après la fiche du projet).
+                kind: 'context',
+                text: {
+                    fr: 'Propulsion Music Family est le label de rap indépendant de ThaHomey. Il voulait refondre « Rare », sa ligne de vêtements, avec un logo et une identité capables d\'exister dans l\'univers du rap, sur les vêtements comme sur les réseaux. Pendant deux mois de stage à Paris, j\'ai pris en charge la direction artistique du merch : recherches, logo, déclinaisons et mockups. J\'en ai tiré un rapport de 60 pages sur l\'influence de l\'identité visuelle dans le rap français en 2025.',
+                    en: 'Propulsion Music Family is ThaHomey\'s independent rap label. It wanted to redesign “Rare”, its clothing line, with a logo and an identity strong enough for the rap world, on clothes as well as on social media. During a two-month internship in Paris, I took charge of the merch art direction: research, logo, adaptations and mockups. I turned it into a 60-page report on the influence of visual identity in French rap in 2025.',
+                },
+                media: ['/img/rare-stage/rapport-problematique.webp'],
+            },
+            {
                 kind: 'process',
                 media: [
                     '/img/rare-stage/rapport-moodboard.webp',
@@ -295,7 +320,6 @@ export const projects: Project[] = [
                 media: [
                     '/img/rare-stage/front-cover.webp',
                     '/img/rare-stage/rapport-front-back.webp',
-                    '/img/rare-stage/rapport-problematique.webp',
                     '/img/rare-stage/rapport-1.webp',
                     '/img/rare-stage/rapport-2.webp',
                     '/img/rare-stage/rapport-3.webp',
@@ -332,10 +356,18 @@ export const projects: Project[] = [
         tools: ['Figma'],
         chapters: [
             {
+                // BROUILLON à relire (texte écrit par Claude d'après la fiche du projet).
+                kind: 'context',
+                text: {
+                    fr: 'Dans les années 60, Dieter Rams dessine pour Braun la Wandanlage, un système d\'étagère murale qui accueille la radio, la platine et les enceintes. Le sujet de ce projet d\'école : imaginer la page web qui présenterait cet objet aujourd\'hui, en appliquant à l\'interface la règle de Rams, « moins, mais mieux ».',
+                    en: 'In the 60s, Dieter Rams designed the Wandanlage for Braun, a wall-mounted shelving system holding the radio, the turntable and the speakers. The brief of this school project: imagine the web page that would present this object today, applying Rams\' rule, “less, but better”, to the interface.',
+                },
+                media: ['/img/wandanlage/page-close-up-platine.webp'],
+            },
+            {
                 kind: 'final',
                 media: [
                     `video:${R2}/wandalange_maquette_v1%20(1080p).mp4`,
-                    '/img/wandanlage/page-close-up-platine.webp',
                     '/img/wandanlage/page-previsualisation.webp',
                     '/img/wandanlage/page-404.webp',
                     '/img/wandanlage/scroll-horizontal.webp',
@@ -453,10 +485,26 @@ export function getProject(slug: string): Project | undefined {
     return projects.find((p) => p.slug === slug);
 }
 
-/** The projects by date, most recent first (ongoing ones on top): the Index order. */
+/**
+ * Order of the Index and of "next project" (scrolling on at the end of a project page).
+ * Réglage : l'ordre choisi à la main. Un projet absent de cette liste vient après, par date
+ * (le plus récent d'abord).
+ */
+const ORDER = [
+    'la-pampa',
+    'tamisee',
+    'pmf-internship',
+    'motion-for-muji',
+    'interferences',
+    'wandanlage',
+    'suburban',
+    'typographic-lexicon',
+];
+
 export const projectsByDate: Project[] = [...projects].sort((a, b) => {
-    const key = (p: Project) => (p.end === 'ongoing' ? '9999' : p.end);
-    return key(b).localeCompare(key(a));
+    const rank = (p: Project) => (ORDER.includes(p.slug) ? ORDER.indexOf(p.slug) : ORDER.length);
+    const date = (p: Project) => (p.end === 'ongoing' ? '9999' : p.end);
+    return rank(a) - rank(b) || date(b).localeCompare(date(a));
 });
 
 /** The project that follows, by date like the Index (most recent → oldest, then loops). */

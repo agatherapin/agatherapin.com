@@ -121,7 +121,10 @@ function Media({ item, lang, onOpen }: Readonly<{ item: MediaItem; lang: Locale;
                 item.controls ? (
                     <video className={styles.media} src={url} controls playsInline preload="metadata" />
                 ) : (
-                    <video className={styles.media} src={url} autoPlay loop muted playsInline preload="metadata" />
+                    // Click: opens large (lightbox), with sound and controls.
+                    <button type="button" className={styles.zoom} onClick={onOpen} aria-label={caption}>
+                        <video className={styles.media} src={url} autoPlay loop muted playsInline preload="metadata" data-sound />
+                    </button>
                 )
             ) : (
                 <button type="button" className={styles.zoom} onClick={onOpen} aria-label={caption}>
@@ -150,7 +153,6 @@ export default function ProjectPage({ project, lang }: Readonly<{ project: Proje
     const nextRef = useRef<HTMLDivElement>(null);
     const router = useRouter();
     const nextHref = localePath(lang, `/projects/${next.slug}`);
-    const videoRef = useRef<HTMLVideoElement>(null);
     const [muted, setMuted] = useState(true);
     const [lightbox, setLightbox] = useState<string | null>(null);
     const [entered, setEntered] = useState(false);
@@ -162,16 +164,64 @@ export default function ProjectPage({ project, lang }: Readonly<{ project: Proje
         return () => window.clearTimeout(id);
     }, []);
 
+    // Sound follows what you are watching: once it is on, the most visible video on screen
+    // plays with sound (and plays, even if the browser had paused it off screen); the
+    // others stay muted. Scrolling hands the sound over from one video to the next.
     useEffect(() => {
-        if (videoRef.current) videoRef.current.muted = muted;
+        const root = rootRef.current;
+        if (!root) return;
+        const videos = Array.from(root.querySelectorAll<HTMLVideoElement>('video[data-sound]'));
+        let raf = 0;
+        const update = () => {
+            raf = 0;
+            let best: HTMLVideoElement | null = null;
+            let bestShown = 0;
+            for (const v of videos) {
+                const r = v.getBoundingClientRect();
+                const shown = Math.max(0, Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0)) * Math.max(0, r.width);
+                if (shown > bestShown) {
+                    bestShown = shown;
+                    best = v;
+                }
+            }
+            for (const v of videos) {
+                const loud = !muted && v === best;
+                v.muted = !loud;
+                if (loud && v.paused) v.play().catch(() => {});
+            }
+        };
+        const onScroll = () => {
+            if (!raf) raf = requestAnimationFrame(update);
+        };
+        update();
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => {
+            window.removeEventListener('scroll', onScroll);
+            cancelAnimationFrame(raf);
+        };
     }, [muted]);
+
+    // Every visual that opens large, in page order: the lightbox goes from one to the next.
+    const gallery = project.chapters
+        .flatMap((c) => c.media.map(mediaItem))
+        .filter((m) => !(m.src.startsWith('video:') && m.controls));
+    const shownAt = lightbox ? gallery.findIndex((m) => m.src === lightbox) : -1;
+    const step = (direction: number) => {
+        if (shownAt < 0) return;
+        setLightbox(gallery[(shownAt + direction + gallery.length) % gallery.length].src);
+    };
+    const swipeX = useRef(0);
 
     useEffect(() => {
         if (!lightbox) return;
-        const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setLightbox(null);
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setLightbox(null);
+            else if (e.key === 'ArrowLeft') step(-1);
+            else if (e.key === 'ArrowRight') step(1);
+        };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [lightbox]);
+    });
 
     // Hero background: blurs and darkens a little more as you scroll past it (--p goes 0 → 1).
     useEffect(() => {
@@ -268,8 +318,8 @@ export default function ProjectPage({ project, lang }: Readonly<{ project: Proje
 
     // The next project, at the end of the page. Once at the very bottom, scrolling on
     // (wheel, swipe or keys) fills its line — scrolling back up empties it — and when it
-    // is full, the next project opens. The line only starts once the gesture that brought
-    // you down has paused, so a flick to the bottom does not fill it by itself.
+    // is full, the next project opens. A trackpad's inertia after a flick to the bottom
+    // (ever-smaller movements) does not count; real scrolling does, straight away.
     useEffect(() => {
         const wrap = nextRef.current;
         const block = wrap?.querySelector<HTMLElement>('[data-next-screen]');
@@ -278,6 +328,7 @@ export default function ProjectPage({ project, lang }: Readonly<{ project: Proje
         let go = 0;
         let armed = false;
         let lastWheel = 0;
+        let lastAbs = 0;
         let touchY = 0;
         let timer = 0;
         let gone = false;
@@ -313,8 +364,11 @@ export default function ProjectPage({ project, lang }: Readonly<{ project: Proje
         const onWheel = (e: WheelEvent) => {
             const now = performance.now();
             const gap = now - lastWheel;
+            const abs = Math.abs(e.deltaY);
+            // Inertia only ever slows down: a pause, or a movement growing again, means a hand.
+            if (atBottom() && !armed && (gap > 90 || abs > lastAbs * 1.1 + 1)) armed = true;
             lastWheel = now;
-            if (atBottom() && !armed && gap > 160) armed = true;
+            lastAbs = abs;
             if (pull(e.deltaY)) e.preventDefault();
         };
         const onTouchStart = (e: TouchEvent) => {
@@ -393,6 +447,10 @@ export default function ProjectPage({ project, lang }: Readonly<{ project: Proje
         { label: t.tools, value: project.tools.join(', ') },
     ];
     const credits = project.credits ?? [];
+    // The sound button shows as soon as the page has a video playing on its own.
+    const hasSound =
+        !!project.hero.video ||
+        project.chapters.some((c) => c.media.map(mediaItem).some((m) => m.src.startsWith('video:') && !m.controls));
     const delay = (i: number) => ({ '--d': `${i * 70}ms` }) as React.CSSProperties;
 
     return (
@@ -404,7 +462,7 @@ export default function ProjectPage({ project, lang }: Readonly<{ project: Proje
             {/* First screen: the visual in the background, the project and its facts on top */}
             <header ref={heroRef} className={styles.hero} data-facts={factsIn}>
                 {project.hero.video ? (
-                    <video ref={videoRef} className={styles.heroMedia} src={project.hero.video} autoPlay loop muted playsInline />
+                    <video className={styles.heroMedia} src={project.hero.video} autoPlay loop muted playsInline data-sound />
                 ) : project.hero.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img className={styles.heroMedia} src={project.hero.image} alt="" />
@@ -471,7 +529,7 @@ export default function ProjectPage({ project, lang }: Readonly<{ project: Proje
                     </dl>
                 </div>
 
-                {project.hero.video && (
+                {hasSound && (
                     <button
                         type="button"
                         className={styles.mute}
@@ -538,10 +596,44 @@ export default function ProjectPage({ project, lang }: Readonly<{ project: Proje
             </div>
 
             {lightbox && (
-                <div className={styles.lightbox} onClick={() => setLightbox(null)} role="dialog" aria-label={t.close}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={`/_next/image?url=${encodeURIComponent(lightbox)}&w=1920&q=85`} alt="" />
-                    <button type="button" className={styles.lightboxClose} aria-label={t.close}>
+                // Click on the left half: previous visual; right half: next one (or arrow keys, or
+                // a swipe). The cross or Escape closes it.
+                <div
+                    className={styles.lightbox}
+                    onClick={(e) => step(e.clientX < window.innerWidth / 2 ? -1 : 1)}
+                    onTouchStart={(e) => (swipeX.current = e.touches[0].clientX)}
+                    onTouchEnd={(e) => {
+                        const dx = e.changedTouches[0].clientX - swipeX.current;
+                        if (Math.abs(dx) > 50) step(dx > 0 ? -1 : 1);
+                    }}
+                    role="dialog"
+                    aria-modal="true"
+                >
+                    {lightbox.startsWith('video:') ? (
+                        // Videos play large with sound and their controls (a click on them does not navigate).
+                        <video
+                            key={lightbox}
+                            src={lightbox.slice('video:'.length)}
+                            controls
+                            autoPlay
+                            loop
+                            playsInline
+                            onClick={(e) => e.stopPropagation()}
+                        />
+                    ) : (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img key={lightbox} src={`/_next/image?url=${encodeURIComponent(lightbox)}&w=1920&q=85`} alt={gallery[shownAt]?.caption?.[lang] ?? ''} />
+                    )}
+                    {gallery[shownAt]?.caption?.[lang] && <p className={styles.lightboxInfo}>{gallery[shownAt].caption![lang]}</p>}
+                    <button
+                        type="button"
+                        className={styles.lightboxClose}
+                        aria-label={t.close}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            setLightbox(null);
+                        }}
+                    >
                         <Icon name="close" />
                     </button>
                 </div>
