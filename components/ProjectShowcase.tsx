@@ -2,64 +2,64 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { projects, type Project } from '@/data/projects';
+import { allMedia, projects, STATUSES, type Project } from '@/data/projects';
+import { localePath, type Locale } from '@/lib/i18n';
+import { useUnlockScroll } from '@/lib/useUnlockScroll';
+import Icon from '@/components/Icon';
 
 interface ProjectShowcaseProps {
-    backgroundVideo?: string;
-    backgroundImage?: string;
-    titleLines: string[];
-    credits?: string[];
-    scrollHint?: string;
-    images: string[];
+    project: Project;
+    lang: Locale;
 }
 
-function SpeakerOnIcon(props: React.SVGProps<SVGSVGElement>) {
-    return (
-        <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            {...props}
-        >
-            <path d="M4 9v6h3.5l5 4V5l-5 4H4Z" />
-            <path d="M16 8.5a4.8 4.8 0 0 1 0 7" />
-            <path d="M18.5 6a8 8 0 0 1 0 12" />
-        </svg>
-    );
-}
+const COPY = {
+    fr: {
+        scrollHint: 'faites défiler pour découvrir',
+        more: 'Découvrir d\'autres projets',
+        role: 'rôle',
+        client: 'client',
+        tools: 'outils',
+        soundOn: 'Activer le son de la vidéo',
+        soundOff: 'Couper le son de la vidéo',
+        close: 'Fermer',
+        back: 'Retour à l\'accueil',
+        visual: 'visuel',
+        sep: '\u00a0: ',
+    },
+    en: {
+        scrollHint: 'scroll down to discover',
+        more: 'Discover more projects',
+        role: 'role',
+        client: 'client',
+        tools: 'tools',
+        soundOn: 'Turn the video sound on',
+        soundOff: 'Mute the video',
+        close: 'Close',
+        back: 'Back to home',
+        visual: 'visual',
+        sep: ': ',
+    },
+};
 
-function SpeakerOffIcon(props: React.SVGProps<SVGSVGElement>) {
-    return (
-        <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            {...props}
-        >
-            <path d="M4 9v6h3.5l5 4V5l-5 4H4Z" />
-            <path d="m16 9.5 4.5 5" />
-            <path d="m20.5 9.5-4.5 5" />
-        </svg>
-    );
-}
-
-export default function ProjectShowcase({
-    backgroundVideo,
-    backgroundImage,
-    titleLines,
-    credits,
-    scrollHint = 'scroll down to discover ↓',
-    images,
-}: ProjectShowcaseProps) {
+export default function ProjectShowcase({ project, lang }: Readonly<ProjectShowcaseProps>) {
+    const copy = COPY[lang];
+    const backgroundVideo = project.hero.video;
+    const backgroundImage = project.hero.image;
+    const titleLines = [project.hero.main, project.hero.sub[lang]];
+    const images = allMedia(project);
+    const creditLines: React.ReactNode[] = [
+        <span key="intro" className="showcase-credits-intro">{project.intro[lang]}</span>,
+        <span key="role">{copy.role}{copy.sep}{project.role[lang]}</span>,
+        ...(project.client ? [<span key="client">{copy.client}{copy.sep}{project.client}</span>] : []),
+        <span key="period">{project.period[lang]} · {STATUSES[project.status][lang]}</span>,
+        ...(project.tools.length ? [<span key="tools">{copy.tools}{copy.sep}{project.tools.join(', ')}</span>] : []),
+        ...(project.credits ?? []).map((c) => (
+            <span key={`credit-${c.role.en}`}>{c.role[lang]}{copy.sep}{typeof c.who === 'string' ? c.who : c.who[lang]}</span>
+        )),
+        ...(project.link
+            ? [<span key="link"><a href={project.link.href} target="_blank" rel="noopener noreferrer">{project.link.label[lang]}<Icon name="out" className="icon-r" /></a></span>]
+            : []),
+    ];
     const videoRef = useRef<HTMLVideoElement>(null);
     const heroRef = useRef<HTMLDivElement>(null);
     const titleRef = useRef<HTMLHeadingElement>(null);
@@ -71,7 +71,6 @@ export default function ProjectShowcase({
     const [hideCredits, setHideCredits] = useState(false);
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
     const [zoomed, setZoomed] = useState(false);
-    const pathname = usePathname();
 
     useEffect(() => {
         if (videoRef.current) videoRef.current.muted = muted;
@@ -80,11 +79,10 @@ export default function ProjectShowcase({
     // Pick 3 random other projects to suggest at the bottom of the page.
     // Done on the client only to avoid a hydration mismatch from Math.random().
     useEffect(() => {
-        const currentSlug = pathname.split('/').filter(Boolean).pop();
-        const others = projects.filter((project) => project.slug !== currentSlug);
+        const others = projects.filter((p) => p.slug !== project.slug);
         const shuffled = [...others].sort(() => Math.random() - 0.5);
         setRelatedProjects(shuffled.slice(0, 3));
-    }, [pathname]);
+    }, [project.slug]);
 
     // Hide the fixed, centered credits once the "discover more projects"
     // heading scrolls into view, so they don't overlap it.
@@ -173,37 +171,7 @@ export default function ProjectShowcase({
         };
     }, [lightboxIndex, images.length]);
 
-    // The home page locks html/body (overflow hidden, fixed position) to drive
-    // its drag-to-scroll canvas. Showcase pages are a normal scrolling document,
-    // so that lock needs to be lifted while this page is mounted.
-    useEffect(() => {
-        const html = document.documentElement;
-        const body = document.body;
-        const previous = {
-            htmlOverflow: html.style.overflow,
-            htmlTouchAction: html.style.touchAction,
-            bodyOverflow: body.style.overflow,
-            bodyPosition: body.style.position,
-            bodyWidth: body.style.width,
-            bodyHeight: body.style.height,
-        };
-
-        html.style.overflow = 'auto';
-        html.style.touchAction = 'auto';
-        body.style.overflow = 'auto';
-        body.style.position = 'static';
-        body.style.width = 'auto';
-        body.style.height = 'auto';
-
-        return () => {
-            html.style.overflow = previous.htmlOverflow;
-            html.style.touchAction = previous.htmlTouchAction;
-            body.style.overflow = previous.bodyOverflow;
-            body.style.position = previous.bodyPosition;
-            body.style.width = previous.bodyWidth;
-            body.style.height = previous.bodyHeight;
-        };
-    }, []);
+    useUnlockScroll();
 
     return (
         <section className="showcase">
@@ -222,31 +190,21 @@ export default function ProjectShowcase({
             ) : null}
             <div className="showcase-overlay" />
 
-            <Link href="/" className="showcase-back">
-                ←
-            </Link>
+            <Link href={localePath(lang, '/')} className="showcase-back" aria-label={copy.back}><Icon name="arrow" rotate={180} /></Link>
 
-            {credits && credits.length > 0 && (
-                <p className={`showcase-credits${hideCredits ? ' showcase-credits--hidden' : ''}`} ref={creditsRef}>
-                    {credits.map((line) =>
-                        line.includes('<') ? (
-                            <span key={line} dangerouslySetInnerHTML={{ __html: line }} />
-                        ) : (
-                            <span key={line}>{line}</span>
-                        )
-                    )}
-                </p>
-            )}
+            <p className={`showcase-credits${hideCredits ? ' showcase-credits--hidden' : ''}`} ref={creditsRef}>
+                {creditLines}
+            </p>
 
             {backgroundVideo && (
                 <button
                     type="button"
                     onClick={() => setMuted((current) => !current)}
                     aria-pressed={!muted}
-                    aria-label={muted ? 'Activer le son de la vidéo' : 'Couper le son de la vidéo'}
+                    aria-label={muted ? copy.soundOn : copy.soundOff}
                     className="showcase-mute"
                 >
-                    {muted ? <SpeakerOffIcon className="showcase-icon" /> : <SpeakerOnIcon className="showcase-icon" />}
+                    <Icon name={muted ? 'mute' : 'sound'} className="showcase-icon" />
                 </button>
             )}
 
@@ -259,7 +217,7 @@ export default function ProjectShowcase({
                             </span>
                         ))}
                     </h1>
-                    <p className="showcase-scroll-hint">{scrollHint}</p>
+                    <p className="showcase-scroll-hint">{copy.scrollHint}<Icon name="arrow" rotate={90} className="icon-r" /></p>
                 </div>
 
                 {images.map((src, index) => {
@@ -285,7 +243,7 @@ export default function ProjectShowcase({
                         <img
                             key={src}
                             src={url}
-                            alt={`${titleLines[0]} — visual ${index + 1}`}
+                            alt={`${project.title} — ${copy.visual} ${index + 1}`}
                             loading="lazy"
                             className={className}
                             onClick={openLightbox}
@@ -295,24 +253,20 @@ export default function ProjectShowcase({
 
                 {relatedProjects.length > 0 && (
                     <div className="showcase-related" ref={relatedRef}>
-                        <p className="showcase-related-heading" ref={relatedHeadingRef}>Discover more projects</p>
+                        <p className="showcase-related-heading" ref={relatedHeadingRef}>{copy.more}</p>
                         <div className="showcase-related-grid">
-                            {relatedProjects.map((project) => {
-                                const isVideo = project.image.endsWith('.mp4');
-
-                                return (
-                                    <Link key={project.slug} href={`/projects/${project.slug}`} className="showcase-related-card">
-                                        <div className="showcase-related-media">
-                                            {isVideo ? (
-                                                <video src={project.image} poster={project.poster} autoPlay loop muted playsInline />
-                                            ) : (
-                                                <img src={project.image} alt={project.title} loading="lazy" />
-                                            )}
-                                        </div>
-                                        <span className="showcase-related-title">{project.title}</span>
-                                    </Link>
-                                );
-                            })}
+                            {relatedProjects.map((related) => (
+                                <Link key={related.slug} href={localePath(lang, `/projects/${related.slug}`)} className="showcase-related-card">
+                                    <div className="showcase-related-media">
+                                        {related.cover.video ? (
+                                            <video src={related.cover.video} poster={related.cover.poster} autoPlay loop muted playsInline />
+                                        ) : (
+                                            <img src={related.cover.image} alt={related.title} loading="lazy" />
+                                        )}
+                                    </div>
+                                    <span className="showcase-related-title">{related.title}</span>
+                                </Link>
+                            ))}
                         </div>
                     </div>
                 )}
@@ -341,10 +295,8 @@ export default function ProjectShowcase({
                                 e.stopPropagation();
                                 setLightboxIndex(null);
                             }}
-                            aria-label="Fermer"
-                        >
-                            ×
-                        </button>
+                            aria-label={copy.close}
+                        ><Icon name="close" /></button>
                         {isVideo ? (
                             <video
                                 src={url}
@@ -359,7 +311,7 @@ export default function ProjectShowcase({
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
                                 src={url}
-                                alt={`${titleLines[0]} — visual ${lightboxIndex + 1}`}
+                                alt={`${project.title} — ${copy.visual} ${lightboxIndex + 1}`}
                                 className={`showcase-lightbox-media${zoomed ? ' showcase-lightbox-media--zoomed' : ''}`}
                                 onClick={(e) => {
                                     e.stopPropagation();

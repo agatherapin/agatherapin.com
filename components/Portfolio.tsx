@@ -1,16 +1,90 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { projects } from '@/data/projects';
+import Link from 'next/link';
+import { projects, SKILLS, type Skill } from '@/data/projects';
+import { localePath, type Locale } from '@/lib/i18n';
+import About, { CV_HREF } from '@/components/About';
+import ProjectIndex from '@/components/ProjectIndex';
+import Icon from '@/components/Icon';
+
+type View = 'canvas' | 'index';
+
+const COPY = {
+    fr: {
+        role: 'Junior Digital Designer — web, interaction, motion · Nantes',
+        available: 'Disponible',
+        library: 'Bibliothèque',
+        about: 'À propos',
+        filters: 'Filtres',
+        all: 'Tout',
+        close: 'Fermer',
+        switchLang: 'Read in English',
+        instructions: 'GLISSER POUR EXPLORER · CLIQUER POUR OUVRIR',
+        instructionsTouch: 'GLISSER · TOUCHER POUR OUVRIR',
+        hint: 'découvrir',
+        views: 'Affichage',
+    },
+    en: {
+        role: 'Junior Digital Designer — web, interaction, motion · Nantes, France',
+        available: 'Open to work',
+        library: 'Library',
+        about: 'About',
+        filters: 'Filters',
+        all: 'All',
+        close: 'Close',
+        switchLang: 'Lire en français',
+        instructions: 'DRAG TO EXPLORE · CLICK TO OPEN',
+        instructionsTouch: 'SWIPE · TAP TO OPEN',
+        hint: 'discover',
+        views: 'View',
+    },
+};
 
 function optimizedSrc(src: string, width: number = 640): string {
     if (src.endsWith('.gif')) return src;
     return `/_next/image?url=${encodeURIComponent(src)}&w=${width}&q=75`;
 }
 
-export default function Portfolio() {
+export default function Portfolio({ lang }: Readonly<{ lang: Locale }>) {
     const router = useRouter();
+    const t = COPY[lang];
+    const other: Locale = lang === 'fr' ? 'en' : 'fr';
+    const [view, setView] = useState<View>('canvas');
+    const [filters, setFilters] = useState<string[]>(['all']);
+
+    // The view lives in the URL (?view=index) so it can be shared and survives a reload.
+    useEffect(() => {
+        if (new URLSearchParams(window.location.search).get('view') === 'index') setView('index');
+    }, []);
+
+    function changeView(next: View) {
+        setView(next);
+        const url = new URL(window.location.href);
+        if (next === 'index') url.searchParams.set('view', 'index');
+        else url.searchParams.delete('view');
+        window.history.replaceState(window.history.state, '', url);
+    }
+
+    // The intro's call to action can open the canvas or the index.
+    useEffect(() => {
+        function onView(e: Event) {
+            const next = (e as CustomEvent<View>).detail;
+            if (next === 'canvas' || next === 'index') changeView(next);
+        }
+        window.addEventListener('portfolio:view', onView);
+        return () => window.removeEventListener('portfolio:view', onView);
+    });
+
+    // The filter buttons are built by the canvas code below; mirror their state for the index.
+    useEffect(() => {
+        function onFilters(e: Event) {
+            setFilters((e as CustomEvent<string[]>).detail);
+        }
+        window.addEventListener('portfolio:filters', onFilters);
+        return () => window.removeEventListener('portfolio:filters', onFilters);
+    }, []);
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLDivElement>(null);
     const filterContainerRef = useRef<HTMLDivElement>(null);
@@ -106,17 +180,18 @@ export default function Portfolio() {
         document.addEventListener('click', handleDocumentClickForFilter);
 
         function createFilterButtons() {
-            const allTags = new Set<string>();
+            const usedSkills = new Set<Skill>();
             projects.forEach(project => {
-                project.tags.forEach(tag => allTags.add(tag));
+                project.skills.forEach(skill => usedSkills.add(skill));
             });
 
-            const sortedTags = Array.from(allTags).sort();
+            // Keep the vocabulary order defined in data/projects.ts
+            const sortedTags = (Object.keys(SKILLS) as Skill[]).filter(skill => usedSkills.has(skill));
 
             sortedTags.forEach(tag => {
                 const btn = document.createElement('button');
                 btn.className = 'filter-btn';
-                btn.textContent = tag;
+                btn.textContent = SKILLS[tag][lang];
                 btn.dataset.filter = tag;
                 btn.addEventListener('click', () => toggleFilter(tag));
                 filterContainer.appendChild(btn);
@@ -141,6 +216,7 @@ export default function Portfolio() {
 
             updateFilterButtons();
             filterItems();
+            window.dispatchEvent(new CustomEvent('portfolio:filters', { detail: [...activeFilters] }));
         }
 
         function updateFilterButtons() {
@@ -154,7 +230,7 @@ export default function Portfolio() {
             itemsCache.forEach((item, index) => {
                 const project = projects[index % projects.length];
                 const shouldShow = activeFilters.has('all') ||
-                                  project.tags.some(tag => activeFilters.has(tag));
+                                  project.skills.some(tag => activeFilters.has(tag));
                 item.classList.toggle('hidden', !shouldShow);
             });
         }
@@ -171,15 +247,15 @@ export default function Portfolio() {
                     projects.forEach((project) => {
                         const item = document.createElement('a');
                         item.className = 'item';
-                        item.href = `/projects/${project.slug}`;
+                        item.href = localePath(lang, `/projects/${project.slug}`);
                         item.draggable = false;
-                        const scaledWidth = project.width * scale;
-                        const itemHeight = scaledWidth / project.aspectRatio;
+                        const scaledWidth = project.canvas.width * scale;
+                        const itemHeight = scaledWidth / project.canvas.aspectRatio;
                         item.style.width = scaledWidth + 'px';
                         item.style.height = itemHeight + 'px';
 
-                        const baseTop = (project.top / 100) * TILE_HEIGHT;
-                        const baseLeft = (project.left / 100) * TILE_WIDTH;
+                        const baseTop = (project.canvas.top / 100) * TILE_HEIGHT;
+                        const baseLeft = (project.canvas.left / 100) * TILE_WIDTH;
                         const finalTop = baseTop + (tileY * TILE_HEIGHT);
                         const finalLeft = baseLeft + (tileX * TILE_WIDTH);
 
@@ -187,31 +263,31 @@ export default function Portfolio() {
                         item.style.left = finalLeft + 'px';
                         item.style.transform = 'translate(-50%, -50%)';
 
-                        const coverHTML = project.video
-                            ? `<video muted loop playsinline preload="none" class="img-fade-in" poster="${project.poster}" data-src="${project.video}"></video>`
-                            : `<div class="img-placeholder" data-src="${project.image}" data-alt="${project.title}"></div>`;
+                        const coverHTML = project.cover.video
+                            ? `<video muted loop playsinline preload="none" class="img-fade-in" poster="${project.cover.poster}" data-src="${project.cover.video}"></video>`
+                            : `<div class="img-placeholder" data-src="${project.cover.image}" data-alt="${project.title}"></div>`;
 
                         item.innerHTML = `
-                            <div class="item-card" style="aspect-ratio: ${project.aspectRatio};">
+                            <div class="item-card" style="aspect-ratio: ${project.canvas.aspectRatio};">
                                 <div class="item-image">
                                     ${coverHTML}
                                 </div>
                                 <div class="card-hover-glass">
                                     <div class="card-hover-text">
                                         <h3 class="card-hover-title">${project.title}</h3>
-                                        <p class="card-hover-description">${project.description}</p>
+                                        <p class="card-hover-description">${project.description[lang]}</p>
                                     </div>
-                                    <span class="card-hover-hint">click to discover</span>
+                                    <span class="card-hover-hint">${t.hint}</span>
                                 </div>
                             </div>
-                            ${project.featured ? '<span class="featured-badge">★</span>' : ''}
+                            ${project.featured ? '<span class="featured-badge" aria-hidden="true"><span class="chrome-spin chrome-spin--ring"></span></span>' : ''}
                         `;
 
                         item.addEventListener('click', (e) => {
                             if (e.metaKey || e.ctrlKey || e.shiftKey) return;
                             e.preventDefault();
                             if (!hasMoved) {
-                                router.push(`/projects/${project.slug}`);
+                                router.push(localePath(lang, `/projects/${project.slug}`));
                             }
                         });
 
@@ -494,6 +570,11 @@ export default function Portfolio() {
         }
         profileToggle.addEventListener('click', handleProfileToggleClick);
 
+        function handleOpenAboutClick(e: MouseEvent) {
+            if ((e.target as Element).closest('[data-open-about]')) openProfileModal();
+        }
+        document.addEventListener('click', handleOpenAboutClick);
+
         function handleProfileModalCloseClick() {
             closeProfileModal();
         }
@@ -535,8 +616,8 @@ export default function Portfolio() {
         }
 
         function loadImagesAsync() {
-            const staticProjects = projects.filter(p => !p.video);
-            const allUrls = new Set(staticProjects.map(p => p.image));
+            const staticProjects = projects.filter(p => !p.cover.video);
+            const allUrls = new Set(staticProjects.map(p => p.cover.image));
             const webpUrls: string[] = [];
             const gifUrls: string[] = [];
 
@@ -648,7 +729,7 @@ export default function Portfolio() {
         if (isTouchDevice) {
             const instructions = instructionsRef.current;
             if (instructions) {
-                instructions.textContent = 'SWIPE TO MOVE · TAP TO DISCOVER';
+                instructions.textContent = t.instructionsTouch;
             }
         }
 
@@ -698,6 +779,7 @@ export default function Portfolio() {
             }
 
             profileToggle.removeEventListener('click', handleProfileToggleClick);
+            document.removeEventListener('click', handleOpenAboutClick);
             profileModalClose.removeEventListener('click', handleProfileModalCloseClick);
             profileModal.removeEventListener('click', handleProfileModalBackdropClick);
             document.removeEventListener('keydown', handleKeyDown);
@@ -705,58 +787,55 @@ export default function Portfolio() {
             if (videoObserver) videoObserver.disconnect();
             canvas.innerHTML = '';
         };
-    }, []);
+    }, [lang]);
 
     return (
         <>
             {/* LOADER */}
             <div className="loader-overlay" ref={loaderRef}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/img/etoile-logo.webp" alt="" className="loader-logo" />
+                <span className="chrome-spin chrome-spin--star loader-logo" aria-hidden="true" />
                 <div className="loader-bar"><div className="loader-bar-inner" /></div>
             </div>
 
-            {/* HEADER */}
-            <div className="header">
-                <div className="header-bio">
-                    <h1 className="header-bio-title">Agathe Rapin · Graphic &amp; web designer</h1>
-                    <p>
-                        ★ Intern at Tamisée: association dedicated to promoting local underground music. Social content, graphism, branding, photography & artistic direction.<br />
-                        
-                    </p>
-                    <p>
-                        ★Intern for Propulsion Music Family label (ThaHomey).
-                        Merch rebranding, logo creation and mockups.<br />
-                    </p>
-                    <p>
-                        <strong> Based in Nantes, France<br />
-                        link with me<br />
-                        <a href="https://www.instagram.com/agatherapin/" target="_blank" rel="noopener noreferrer">@agatherapin</a><br />
-                        <a href="mailto:agathe.rapin@outlook.fr">agathe.rapin@outlook.fr</a></strong>
-                    </p>
+            {/* HEADER — recruiter layer: who, what, available, CV, about, language */}
+            <div className={`header${view === 'index' ? ' header--solid' : ''}`}>
+                <div className="site-id">
+                    <h1 className="site-name">Agathe Rapin</h1>
+                    <p className="site-role">{t.role}</p>
+                    <button type="button" className="available-pill" data-open-about>
+                        <span className="available-dot" aria-hidden="true" />
+                        {t.available}
+                    </button>
                 </div>
 
-                {/* RIGHT CONTROLS */}
                 <div className="header-right">
-                    <button className="profile-toggle" ref={profileToggleRef} aria-label="À propos">
-                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <circle cx="8" cy="5.5" r="2.5" stroke="currentColor" strokeWidth="1.5"/>
-                            <path d="M3 14.5c0-2.761 2.239-5 5-5s5 2.239 5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-                        </svg>
-                    </button>
+                    <div className="view-switch" role="group" aria-label={t.views}>
+                        <button type="button" aria-pressed={view === 'canvas'} onClick={() => changeView('canvas')}>Canvas</button>
+                        <button type="button" aria-pressed={view === 'index'} onClick={() => changeView('index')}>Index</button>
+                    </div>
+                    <Link href={localePath(lang, '/bibliotheque')} className="header-link header-link--wide">{t.library}</Link>
+                    <Link href={localePath(lang, '/archive')} className="header-link header-link--wide">Archives</Link>
+                    <a href={CV_HREF[lang]} download className="header-link header-link--wide header-link--accent">CV<Icon name="arrow" rotate={90} className="icon-r" /></a>
+                    <button type="button" className="header-link about-toggle" ref={profileToggleRef}>{t.about}</button>
                     {/* FILTER MENU */}
                     <div className="filter-wrapper">
-                        <button className="filter-toggle" ref={filterToggleRef}>Filters</button>
+                        <button className="filter-toggle" ref={filterToggleRef}><Icon name="filter" />{t.filters}</button>
                         <div className="filter-container" ref={filterContainerRef}>
-                            <button className="filter-btn active" data-filter="all">All</button>
+                            <button className="filter-btn active" data-filter="all">{t.all}</button>
                         </div>
                     </div>
+                    <Link href={localePath(other, '/')} hrefLang={other} className="header-link lang-switch" aria-label={t.switchLang}>
+                        <span className={lang === 'fr' ? 'is-current' : ''}>FR</span>
+                        <span className={lang === 'en' ? 'is-current' : ''}>EN</span>
+                    </Link>
                 </div>
             </div>
 
             {/* INSTRUCTIONS */}
-            <div className="instructions" ref={instructionsRef}>
-                SCROLL/DRAG TO MOVE · CLICK TO DISCOVER
+            {view === 'index' && <ProjectIndex lang={lang} filters={filters} />}
+
+            <div className="instructions" ref={instructionsRef} hidden={view === 'index'}>
+                {t.instructions}
             </div>
 
             {/* MAIN CANVAS */}
@@ -766,28 +845,11 @@ export default function Portfolio() {
                 </div>
             </div>
 
-            {/* PROFILE MODAL */}
-            <div className="modal" ref={profileModalRef}>
-                <div className="modal-content profile-modal-content">
-                    <button className="modal-close" ref={profileModalCloseRef}>×</button>
-                    <div className="modal-body">
-                        <p className="profile-bio">
-                            <strong>Agathe Rapin graphic &amp; web designer</strong>
-                        </p>
-                        <p className="profile-bio">
-                            ★ Intern at Tamisée: association dedicated to promoting local underground music. Social content, graphism, branding, photography &amp; artistic direction.
-                        </p>
-                        <p className="profile-bio">
-                            ★Intern for Propulsion Music Family label (ThaHomey).
-                            Merch rebranding, logo creation and mockups.
-                        </p>
-                        <p className="profile-bio">
-                            Based in Nantes, France<br />
-                            link with me<br />
-                            <a href="https://www.instagram.com/agatherapin/" target="_blank" rel="noopener noreferrer" style={{color: 'inherit', textDecoration: 'none'}}>@agatherapin</a><br />
-                            <a href="mailto:agathe.rapin@outlook.fr" style={{color: 'inherit', textDecoration: 'none'}}>agathe.rapin@outlook.fr</a>
-                        </p>
-                    </div>
+            {/* ABOUT PANEL */}
+            <div className="modal about-modal" ref={profileModalRef}>
+                <div className="modal-content about-panel" role="dialog" aria-label={t.about}>
+                    <button className="modal-close" ref={profileModalCloseRef} aria-label={t.close}><Icon name="close" /></button>
+                    <About lang={lang} />
                 </div>
             </div>
         </>

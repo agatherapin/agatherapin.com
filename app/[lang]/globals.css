@@ -1,0 +1,1697 @@
+/* =============================================
+   TOKENS
+   ============================================= */
+:root {
+    --accent: #E5146B;
+    --font-serif: var(--font-instrument-serif), "Instrument Serif", serif;
+
+    /* ---------------------------------------------
+       RÉGLAGES DES ICÔNES — modifie les valeurs ici
+       --------------------------------------------- */
+    --cursor-size: 100px;          /* étoile chrome du curseur (ordinateur) — rendue en direct, nette à toutes les tailles */
+    --cursor-hover-scale: 1.3;    /* agrandissement du curseur sur un lien ou une carte */
+    --badge-size: 60px;           /* badge coup de cœur (net jusqu'à ~64px ; au-delà, demander un nouveau rendu) */
+    --badge-sway-duration: 2.4s;  /* badge au repos : durée d'un aller (plus grand = plus lent) */
+    --badge-spin-duration: 1.6s;  /* badge au survol de la carte : durée d'un tour complet */
+    --loader-star-size: 104px;    /* étoile de l'écran de chargement (nette jusqu'à ~80px sur Retina) */
+    --error-star-size: 120px;     /* étoile de la page 404 (nette jusqu'à ~80px sur Retina) */
+    --icon-weight: 0.2;           /* épaisseur des icônes plates (0.15 = fin, 0.3 = épais) */
+}
+
+/* =============================================
+   RESET & BASE
+   ============================================= */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    overscroll-behavior: none;
+    overflow: hidden;
+    touch-action: none;
+}
+
+body {
+    font-family: var(--font-neue-haas), "Neue Haas Grotesk Display", sans-serif;
+    overflow: hidden;
+    background-color: #000000;
+    color: #fff;
+    position: fixed;
+    width: 100%;
+    height: 100%;
+}
+
+/* =============================================
+   HEADER
+   ============================================= */
+.header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    padding: 24px;
+    pointer-events: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.header > * {
+    pointer-events: auto;
+}
+
+.header-bio {
+    pointer-events: none;
+    max-width: 230px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.header-bio p {
+    text-align: justify;
+}
+
+.header-bio-title {
+    font: inherit;
+    font-weight: 700;
+    text-align: justify;
+}
+
+.header-bio a {
+    pointer-events: auto;
+    color: inherit;
+}
+
+/* =============================================
+   HEADER RIGHT CONTROLS
+   ============================================= */
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.profile-toggle {
+    width: 40px;
+    height: 40px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    background-color: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    color: #fff;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.profile-toggle:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.4);
+}
+
+@media (min-width: 481px) {
+    .profile-toggle {
+        display: none;
+    }
+}
+
+/* =============================================
+   FILTER SYSTEM
+   ============================================= */
+.filter-wrapper {
+    position: relative;
+}
+
+.filter-toggle {
+    padding: 10px 18px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 20px;
+    background-color: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(20px);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 400;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-family: var(--font-neue-haas), "Neue Haas Grotesk Display", sans-serif;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.filter-toggle:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.4);
+}
+
+.header-link {
+    padding: 10px 18px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 20px;
+    background-color: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    color: #fff;
+    font-size: 14px;
+    font-family: var(--font-neue-haas), "Neue Haas Grotesk Display", sans-serif;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: all 0.3s ease;
+}
+
+.header-link:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.4);
+}
+
+@media (max-width: 480px) {
+    .header-link {
+        padding: 10px 14px;
+    }
+}
+
+/* Old ▼ arrow replaced by the filter icon (see the icon system at the end). */
+
+
+
+.filter-container {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-width: 400px;
+    background-color: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    padding: 12px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-10px);
+    transition: all 0.3s ease;
+}
+
+.filter-container.open {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.filter-btn {
+    padding: 8px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 20px;
+    background-color: transparent;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 400;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-family: var(--font-neue-haas), "Neue Haas Grotesk Display", sans-serif;
+    white-space: nowrap;
+}
+
+.filter-btn:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.4);
+}
+
+.filter-btn.active {
+    background-color: #fff;
+    color: #000;
+    border-color: #fff;
+}
+
+/* =============================================
+   INSTRUCTIONS
+   ============================================= */
+.instructions {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    padding: 12px 24px;
+    border-radius: 30px;
+    font-size: 12px;
+    font-weight: 400;
+    background-color: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    pointer-events: none;
+    letter-spacing: -0.02em;
+    mix-blend-mode: difference;
+}
+
+/* =============================================
+   MAIN LAYOUT
+   ============================================= */
+.main-container {
+    width: 100%;
+    height: 100vh;
+    display: flex;
+    position: relative;
+    overflow: hidden;
+}
+
+.scroll-container {
+    cursor: grab;
+    height: 100%;
+    overflow: clip;
+    flex: 1;
+    display: flex;
+    position: relative;
+    touch-action: none;
+    background-color: #000000;
+    transform: translateZ(0);
+}
+
+.scroll-container.dragging {
+    cursor: grabbing;
+}
+
+.scroll-container.dragging .item,
+.scroll-container.dragging .item-card {
+    transition: none !important;
+}
+
+.canvas {
+    border-radius: 10px;
+    flex: 1;
+    display: flex;
+    position: relative;
+    overflow: visible;
+    will-change: transform;
+    contain: layout style;
+    background-color: #000000;
+    backface-visibility: hidden;
+}
+
+/* =============================================
+   PROJECT CARDS
+   ============================================= */
+.item {
+    position: absolute;
+    transition: opacity 0.3s ease;
+    perspective: 1000px;
+    cursor: pointer;
+    contain: layout style;
+    display: block;
+    color: inherit;
+    text-decoration: none;
+    -webkit-user-drag: none;
+}
+
+
+.item.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.item-card {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+.item-image {
+    width: 100%;
+    height: 100%;
+    overflow: clip;
+    position: relative;
+    filter: none;
+    transform: none;
+    transition: transform 0.5s ease;
+}
+
+.item:hover .item-image {
+    transform: scale(1.08);
+}
+
+.item-image img,
+.item-image video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-position: center;
+    object-fit: cover;
+    user-select: none;
+    -webkit-user-drag: none;
+    -khtml-user-drag: none;
+    -moz-user-drag: none;
+    -o-user-drag: none;
+    pointer-events: none;
+}
+
+.img-placeholder {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #1c1c1c;
+    position: relative;
+    overflow: hidden;
+}
+
+.img-placeholder::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 25%, rgba(255, 255, 255, 0.04) 50%, transparent 75%);
+    animation: skeleton-shimmer 1.4s ease-in-out infinite;
+    will-change: transform;
+}
+
+@keyframes skeleton-shimmer {
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+.item-image img.img-fade-in,
+.item-image video.img-fade-in {
+    animation: img-fade-in 0.35s ease forwards;
+}
+
+@keyframes img-fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+.card-hover-glass {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 20px 24px;
+    background-color: rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-sizing: border-box;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+}
+
+.item:hover .card-hover-glass {
+    opacity: 1;
+}
+
+.card-hover-title {
+    font-family: var(--font-neue-haas), "Neue Haas Grotesk Display", sans-serif;
+    font-size: 24px;
+    font-weight: normal;
+    color: #fff;
+    margin: 0 0 6px;
+    line-height: 1.1;
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.25);
+}
+
+.card-hover-description {
+    font-family: var(--font-neue-haas), "Neue Haas Grotesk Display", sans-serif;
+    font-weight: 400;
+    font-style: normal;
+    font-size: 16px;
+    color: rgba(255, 255, 255, 0.85);
+    line-height: 1.3;
+    margin: 0;
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.25);
+}
+
+.card-hover-hint {
+    align-self: center;
+    font-family: var(--font-neue-haas), "Neue Haas Grotesk Display", sans-serif;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: rgba(255, 255, 255, 0.75);
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.25);
+}
+
+
+.featured-badge {
+    position: absolute;
+    top: calc(var(--badge-size) / -2.2);
+    right: calc(var(--badge-size) / -2.2);
+    width: var(--badge-size);
+    height: var(--badge-size);
+    z-index: 5;
+    pointer-events: none;
+    filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
+}
+
+/* At rest: slow sway, like the artifact's "Animation". */
+.featured-badge .chrome-spin {
+    --size: var(--badge-size);
+    background-image: url('/img/chrome/heart-ring-sway.webp');
+    animation: chrome-sway var(--badge-sway-duration) steps(24, jump-none) infinite alternate;
+}
+
+/* Hovering the card: full turns. */
+.item:hover .featured-badge .chrome-spin {
+    background-image: url('/img/chrome/heart-ring-spin.webp');
+    animation: chrome-spin var(--badge-spin-duration) steps(24) infinite;
+}
+
+
+/* =============================================
+   MODAL
+   ============================================= */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.9);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.modal.active {
+    display: flex;
+    opacity: 1;
+}
+
+.modal-content {
+    background-color: rgba(12, 12, 12, 0.068);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    border-radius: 24px;
+    max-width: 1200px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    touch-action: pan-y;
+    position: relative;
+    animation: modalSlideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes modalSlideIn {
+    from {
+        transform: scale(0.9) translateY(50px);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1) translateY(0);
+        opacity: 1;
+    }
+}
+
+.modal-close {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: none;
+    color: #fff;
+    font-size: 24px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    z-index: 10;
+}
+
+.modal-close:hover {
+    background-color: rgba(255, 255, 255, 0.2);
+    transform: rotate(90deg);
+}
+
+.modal-body {
+    padding: 50px 40px 40px 40px;
+}
+
+.welcome-modal-content {
+    max-width: 480px;
+}
+
+.welcome-text {
+    font-family: var(--font-neue-haas), "Neue Haas Grotesk Display", sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    color: #fff;
+    margin: 0 0 16px 0;
+}
+
+.welcome-text:last-child {
+    margin-bottom: 0;
+}
+
+.welcome-text a {
+    color: #ec4899;
+    text-decoration: underline;
+}
+
+.welcome-signature {
+    font-style: italic;
+}
+
+/* =============================================
+   PROJECT SHOWCASE PAGE
+   ============================================= */
+.showcase {
+    position: relative;
+    background-color: #000;
+    color: #fff;
+}
+
+.showcase-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+}
+
+.showcase-bg-image {
+    background-size: cover;
+    background-position: center;
+}
+
+.showcase-overlay {
+    position: fixed;
+    inset: 0;
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    z-index: 10;
+    background-color: rgba(0, 0, 0, 0.701);
+}
+
+.showcase-back {
+    position: fixed;
+    top: 24px;
+    left: 24px;
+    z-index: 50;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    width: 44px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background-color: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    color: #fff;
+    font-family: var(--font-neue-haas), "Neue Haas Grotesk Display", sans-serif;
+    font-weight: 800;
+    font-size: 16px;
+    text-decoration: none;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+    transition: all 0.2s ease;
+}
+
+.showcase-back:hover {
+    border-color: rgba(255, 255, 255, 0.4);
+    background-color: rgba(255, 255, 255, 0.2);
+    transform: scale(1.05);
+}
+
+.showcase-credits {
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 24px;
+    max-width: 620px;
+    margin: 0 auto;
+    text-align: center;
+    font-family: var(--font-neue-haas), "Neue Haas Grotesk Display", sans-serif;
+    font-weight: 400;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: rgba(255, 255, 255, 0.8);
+    opacity: 1;
+    transition: opacity 0.3s ease;
+}
+
+.showcase-credits--hidden {
+    opacity: 0;
+}
+
+.showcase-credits a {
+    pointer-events: auto;
+    color: inherit;
+    text-decoration: underline;
+}
+
+@media (min-width: 640px) {
+    .showcase-credits {
+        font-size: 14px;
+    }
+}
+
+.showcase-mute {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 50;
+    display: flex;
+    height: 44px;
+    width: 44px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background-color: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.showcase-mute:hover {
+    border-color: rgba(255, 255, 255, 0.4);
+    background-color: rgba(255, 255, 255, 0.2);
+    transform: scale(1.1);
+}
+
+.showcase-icon {
+    height: 20px;
+    width: 20px;
+}
+
+.showcase-content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 90px;
+    padding-bottom: 80px;
+}
+
+.showcase-related {
+    position: relative;
+    z-index: 20;
+    width: 100%;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 40px;
+    padding: 60vh 24px 80px;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.showcase-related-heading {
+    margin: 0;
+    font-family: var(--font-neue-haas), "Neue Haas Grotesk Display", sans-serif;
+    font-size: 12px;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.showcase-related-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 24px;
+    width: 100%;
+    max-width: 1100px;
+}
+
+.showcase-related-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(320px, 100%);
+    text-decoration: none;
+    color: #fff;
+}
+
+.showcase-related-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: 8px;
+}
+
+.showcase-related-media img,
+.showcase-related-media video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+}
+
+.showcase-related-card:hover .showcase-related-media img,
+.showcase-related-card:hover .showcase-related-media video {
+    transform: scale(1.08);
+}
+
+.showcase-related-title {
+    font-family: var(--font-neue-haas), "Neue Haas Grotesk Display", sans-serif;
+    font-size: 16px;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.showcase-hero {
+    position: relative;
+    z-index: 20;
+    display: flex;
+    height: 100vh;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 24px;
+    padding-top: var(--hero-padding-top, 30vh);
+    text-align: center;
+}
+
+.showcase-title {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #fff;
+    text-transform: uppercase;
+    font-family: var(--font-neue-haas), "Neue Haas Grotesk Display", sans-serif;
+}
+
+.showcase-title-main {
+    font-size: clamp(28px, 6vw, 52px);
+    font-weight: 700;
+    line-height: 0.9;
+}
+
+.showcase-title-sub {
+    font-size: clamp(20px, 4vw, 34px);
+    font-weight: 400;
+}
+
+.showcase-scroll-hint {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 10vh;
+    font-family: var(--font-neue-haas), "Neue Haas Grotesk Display", sans-serif;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.showcase-image {
+    position: relative;
+    width: 90%;
+    max-width: 620px;
+    border-radius: 8px;
+    object-fit: cover;
+    cursor: pointer;
+}
+
+.showcase-image-front {
+    z-index: 40;
+}
+
+.showcase-image-back {
+    z-index: 20;
+}
+
+@media (min-width: 640px) {
+    .showcase-image {
+        width: 656px;
+    }
+}
+
+/* =============================================
+   SHOWCASE LIGHTBOX
+   ============================================= */
+.showcase-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, 0.92);
+    padding: 24px;
+}
+
+.showcase-lightbox-media {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 4px;
+    cursor: zoom-in;
+    transition: transform 0.3s ease;
+}
+
+.showcase-lightbox-media--zoomed {
+    max-width: none;
+    max-height: none;
+    width: auto;
+    height: 200%;
+    cursor: zoom-out;
+}
+
+video.showcase-lightbox-media {
+    cursor: default;
+}
+
+.showcase-lightbox-close {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    z-index: 310;
+    display: flex;
+    height: 44px;
+    width: 44px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background-color: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    color: #fff;
+    font-size: 24px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.showcase-lightbox-close:hover {
+    border-color: rgba(255, 255, 255, 0.4);
+    background-color: rgba(255, 255, 255, 0.2);
+    transform: scale(1.1);
+}
+
+/* =============================================
+   PROFILE MODAL
+   ============================================= */
+.profile-modal-content {
+    max-width: 490px;
+    background-color: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: none;
+    box-shadow: none;
+}
+
+.profile-bio {
+    font-family: var(--font-neue-haas), "Neue Haas Grotesk Display", sans-serif;
+    font-weight: 400;
+    font-style: normal;
+    font-size: 16px;
+    line-height: 1.65;
+    color: #fff;
+    margin-bottom: 28px;
+}
+
+/* =============================================
+   RESPONSIVE - TABLET (max-width: 768px)
+   ============================================= */
+@media (max-width: 768px) {
+    .header {
+        padding: 16px;
+    }
+
+    .header-bio {
+        max-width: 200px;
+        font-size: 11px;
+        gap: 8px;
+    }
+
+    .filter-toggle {
+        padding: 8px 14px;
+        font-size: 13px;
+    }
+
+    .filter-container {
+        max-width: 300px;
+    }
+
+    .filter-btn {
+        padding: 6px 12px;
+        font-size: 13px;
+    }
+
+    .instructions {
+        font-size: 11px;
+        padding: 10px 18px;
+        bottom: 16px;
+    }
+
+    .card-hover-title {
+        font-size: 20px;
+        margin-bottom: 4px;
+    }
+
+    .card-hover-description {
+        font-size: 14px;
+        line-height: 1.3;
+    }
+
+    .card-hover-glass {
+        padding: 18px 20px;
+    }
+
+    .modal {
+        padding: 20px;
+    }
+
+    .modal-body {
+        padding: 40px 24px 24px 24px;
+    }
+
+    .showcase-content {
+        padding-bottom: 600px;
+    }
+}
+
+/* =============================================
+   RESPONSIVE - PHONE (max-width: 480px)
+   ============================================= */
+@media (max-width: 480px) {
+    .header {
+        padding: 12px;
+    }
+
+    .header-bio {
+        display: none;
+    }
+
+    .filter-container {
+        max-width: 260px;
+    }
+
+    .filter-btn {
+        padding: 5px 10px;
+        font-size: 12px;
+    }
+
+    .instructions {
+        font-size: 14px;
+        padding: 8px 14px;
+        bottom: 12px;
+        white-space: nowrap;
+        mix-blend-mode: normal;
+    }
+
+    .card-hover-title {
+        font-size: 24px;
+        margin-bottom: 6px;
+    }
+
+    .card-hover-description {
+        font-size: 13px;
+        line-height: 1.3;
+    }
+
+    .card-hover-glass {
+        padding: 16px 18px;
+    }
+
+    .modal {
+        padding: 10px;
+    }
+
+    .modal-content {
+        border-radius: 16px;
+    }
+
+    .modal-body {
+        padding: 36px 16px 16px 16px;
+    }
+
+    .modal-close {
+        top: 12px;
+        right: 12px;
+        width: 34px;
+        height: 34px;
+        font-size: 20px;
+    }
+
+    .showcase-content {
+        padding-bottom: 420px;
+    }
+}
+
+/* =============================================
+   CUSTOM CURSOR (desktop only)
+   ============================================= */
+.cursor-dot {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 25px;
+    height: 25px;
+    background: #fff;
+    clip-path: polygon(
+        50% 0%,
+        61.76% 33.82%,
+        97.55% 34.55%,
+        69.02% 56.18%,
+        79.39% 90.45%,
+        50% 70%,
+        20.61% 90.45%,
+        30.98% 56.18%,
+        2.45% 34.55%,
+        38.24% 33.82%
+    );
+    pointer-events: none;
+    z-index: 10001;
+    transform: translate(-50%, -50%);
+    mix-blend-mode: difference;
+    transition: width 0.2s ease, height 0.2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    html,
+    html * {
+        cursor: none !important;
+    }
+
+    .cursor-dot {
+        display: block;
+    }
+}
+
+.cursor-dot.hover {
+    width: 35px;
+    height: 35px;
+}
+
+/* =============================================
+   LOADER
+   ============================================= */
+.loader-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: #000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    transition: opacity 0.25s ease;
+}
+
+.loader-overlay.loaded {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.loader-logo {
+    width: 100px;
+    height: 100px;
+    animation: loader-breathe 2s ease-in-out infinite;
+}
+
+@keyframes loader-breathe {
+    0%, 100% { transform: scale(1); opacity: 0.7; }
+    50% { transform: scale(1.06); opacity: 1; }
+}
+
+.loader-bar {
+    width: 60px;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.loader-bar-inner {
+    width: 40%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.5);
+    border-radius: 2px;
+    animation: loader-slide 1s ease-in-out infinite;
+}
+
+@keyframes loader-slide {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(250%); }
+}
+
+
+
+/* =============================================
+   V2 — HEADER: RECRUITER LAYER
+   ============================================= */
+.site-id {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    max-width: 340px;
+}
+
+.site-name {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: 34px;
+    line-height: 1;
+    letter-spacing: -0.01em;
+}
+
+.site-role {
+    font-size: 13px;
+    line-height: 1.35;
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.available-pill {
+    margin-top: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 999px;
+    background-color: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    color: #fff;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color 0.2s ease;
+}
+
+.available-pill:hover {
+    border-color: rgba(255, 255, 255, 0.5);
+}
+
+.available-dot {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: available-pulse 2s ease-out infinite;
+}
+
+@keyframes available-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(229, 20, 107, 0.6); }
+    70%, 100% { box-shadow: 0 0 0 9px rgba(229, 20, 107, 0); }
+}
+
+button.header-link {
+    cursor: pointer;
+}
+
+.header-link--accent {
+    background-color: var(--accent);
+    border-color: var(--accent);
+}
+
+.header-link--accent:hover {
+    background-color: #f0277c;
+    border-color: #f0277c;
+}
+
+.lang-switch {
+    display: inline-flex;
+    gap: 6px;
+}
+
+.lang-switch span {
+    opacity: 0.45;
+    transition: opacity 0.2s ease;
+}
+
+.lang-switch span.is-current,
+.lang-switch:hover span {
+    opacity: 1;
+}
+
+@media (max-width: 1240px) {
+    .header-link--wide {
+        display: none;
+    }
+}
+
+@media (max-width: 640px) {
+    .site-name {
+        font-size: 26px;
+    }
+
+    .site-role {
+        display: none;
+    }
+
+    .header-right {
+        gap: 6px;
+    }
+
+    .header-link,
+    .filter-toggle {
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+}
+
+/* =============================================
+   V2 — ABOUT PANEL
+   ============================================= */
+.modal.about-modal {
+    justify-content: flex-end;
+    align-items: stretch;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0.6);
+}
+
+.about-panel {
+    max-width: 560px;
+    max-height: none;
+    height: 100%;
+    border: none;
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0;
+    background-color: #0a0a0a;
+    box-shadow: -20px 0 60px rgba(0, 0, 0, 0.5);
+    animation: about-in 0.5s cubic-bezier(0.65, 0, 0.2, 1);
+}
+
+@keyframes about-in {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+}
+
+.about-panel .modal-close {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+}
+
+.about {
+    padding: 72px 40px 56px;
+    color: #fff;
+}
+
+.about-name {
+    font-family: var(--font-serif);
+    font-size: 64px;
+    line-height: 0.95;
+    letter-spacing: -0.01em;
+}
+
+.about-tagline {
+    margin-top: 16px;
+    font-size: 22px;
+    line-height: 1.25;
+}
+
+.about-text {
+    margin-top: 16px;
+    font-size: 16px;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.about-looking {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    color: #fff;
+}
+
+.about-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 28px;
+}
+
+.about-cta {
+    display: inline-flex;
+    padding: 11px 18px;
+    border-radius: 999px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    font-size: 14px;
+    text-decoration: none;
+    transition: transform 0.2s ease;
+}
+
+.about-cta:hover {
+    transform: translateY(-1px);
+}
+
+.about-cta--ghost {
+    background: transparent;
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.about-stat {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 20px;
+    align-items: center;
+    margin-top: 40px;
+    padding: 24px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.about-stat-number {
+    grid-row: span 2;
+    font-family: var(--font-serif);
+    font-size: 88px;
+    line-height: 0.9;
+    color: var(--accent);
+}
+
+.about-stat-label {
+    font-size: 18px;
+}
+
+.about-stat-detail {
+    font-size: 13px;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.about-section {
+    margin-top: 32px;
+}
+
+.about-section h3 {
+    margin-bottom: 12px;
+    font-size: 12px;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: rgba(255, 255, 255, 0.45);
+}
+
+.about-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.about-list li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 16px;
+    font-size: 15px;
+    line-height: 1.4;
+}
+
+.about-list b {
+    font-weight: 400;
+}
+
+.about-list span {
+    grid-column: 1;
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.about-list i {
+    grid-column: 2;
+    grid-row: 1;
+    font-style: normal;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.5);
+    white-space: nowrap;
+}
+
+.about-tags {
+    font-size: 15px;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.about-links {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 15px;
+}
+
+.about-links a {
+    color: #fff;
+    text-decoration: underline;
+    text-decoration-color: rgba(255, 255, 255, 0.3);
+    text-underline-offset: 4px;
+    transition: text-decoration-color 0.2s ease;
+}
+
+.about-links a:hover {
+    text-decoration-color: var(--accent);
+}
+
+@media (max-width: 640px) {
+    .about-panel {
+        max-width: 100%;
+        border-left: none;
+    }
+
+    .about {
+        padding: 64px 20px 48px;
+    }
+
+    .about-name {
+        font-size: 48px;
+    }
+
+    .about-stat-number {
+        font-size: 64px;
+    }
+}
+
+/* =============================================
+   V2 — CONTEXTUAL CURSOR LABEL
+   ============================================= */
+.cursor-label {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 10001;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 12px;
+    line-height: 1.2;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .cursor-label {
+        display: block;
+    }
+}
+
+.cursor-label.visible {
+    opacity: 1;
+}
+
+/* =============================================
+   V2 — CANVAS | INDEX SWITCH
+   ============================================= */
+.view-switch {
+    display: inline-flex;
+    padding: 3px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 999px;
+    background-color: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+}
+
+.view-switch button {
+    padding: 7px 14px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.6);
+    font-family: var(--font-neue-haas), "Neue Haas Grotesk Display", sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.view-switch button[aria-pressed='true'] {
+    background-color: #fff;
+    color: #000;
+}
+
+.instructions[hidden] {
+    display: none;
+}
+
+@media (max-width: 640px) {
+    /* The "Disponible" pill already opens the about panel on phones. */
+    .about-toggle {
+        display: none;
+    }
+
+    .view-switch button {
+        padding: 6px 10px;
+        font-size: 13px;
+    }
+}
+
+/* Index view: content scrolls under the header, so give it a backdrop. */
+.header--solid {
+    background: linear-gradient(to bottom, #000 0%, #000 72%, rgba(0, 0, 0, 0) 100%);
+    padding-bottom: 40px;
+}
+
+/* =============================================
+   V2 — ICON SYSTEM
+   Flat line icons (components/Icon.tsx) for the interface,
+   chrome 3D for the expressive moments. Same drawings for both.
+   ============================================= */
+.icon {
+    display: inline-block;
+    flex-shrink: 0;
+    vertical-align: -0.14em;
+    overflow: visible;
+}
+
+.icon path {
+    stroke-width: var(--icon-weight);
+}
+
+.icon-r {
+    margin-left: 0.4em;
+}
+
+.icon-l {
+    margin-right: 0.4em;
+}
+
+.filter-toggle .icon {
+    font-size: 15px;
+}
+
+.modal-close .icon,
+.showcase-lightbox-close .icon {
+    font-size: 18px;
+}
+
+.showcase-back .icon {
+    font-size: 18px;
+}
+
+/* Chrome sprites: 24 pre-rendered frames of the chrome icon turning
+   (public/img/chrome/, rendered with lib/icons/chrome.ts). */
+.chrome-spin {
+    --size: 32px;
+    display: inline-block;
+    width: var(--size);
+    height: var(--size);
+    background-repeat: no-repeat;
+    background-size: calc(var(--size) * 24) var(--size);
+    animation: chrome-spin 1.6s steps(24) infinite;
+}
+
+.chrome-spin--star {
+    background-image: url('/img/chrome/star-spin.webp');
+}
+
+.chrome-spin--ring {
+    background-image: url('/img/chrome/heart-ring-spin.webp');
+}
+
+@keyframes chrome-spin {
+    from { background-position-x: 0; }
+    to { background-position-x: calc(var(--size) * -24); }
+}
+
+/* Sway sprite: 24 frames going one way, played back and forth. */
+@keyframes chrome-sway {
+    from { background-position-x: 0; }
+    to { background-position-x: calc(var(--size) * -23); }
+}
+
+.loader-logo.chrome-spin {
+    --size: var(--loader-star-size);
+    animation: chrome-spin 1.6s steps(24) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chrome-spin {
+        animation: none !important;
+    }
+}
+
+/* Live chrome star cursor (components/CustomCursor.tsx) */
+.cursor-chrome {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 10001;
+    width: calc(var(--cursor-size) * var(--cursor-hover-scale));
+    height: calc(var(--cursor-size) * var(--cursor-hover-scale));
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    transform-origin: center;
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .cursor-chrome {
+        display: block;
+    }
+}
+
+.cursor-chrome.ready {
+    opacity: 1;
+}
+
+.notfound-star.chrome-spin {
+    --size: var(--error-star-size);
+}

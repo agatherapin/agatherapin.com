@@ -1,30 +1,32 @@
 import type { Metadata } from 'next';
-import { projects } from '@/data/projects';
+import { allMedia, getProject } from '@/data/projects';
+import { languageAlternates, localePath, type Locale } from '@/lib/i18n';
 
 const STATIC_IMAGE = /\.(webp|png|jpe?g|gif)$/i;
 
-export function projectMetadata(slug: string): Metadata {
-    const project = projects.find((p) => p.slug === slug);
+export function projectMetadata(slug: string, lang: Locale): Metadata {
+    const project = getProject(slug);
     if (!project) return {};
 
-    const ogImage = STATIC_IMAGE.test(project.image)
-        ? project.image
-        : project.gallery.find((src) => STATIC_IMAGE.test(src)) ?? '/img/social-share.png';
+    const ogImage = [project.cover.poster, project.cover.image, ...allMedia(project)]
+        .find((src): src is string => !!src && STATIC_IMAGE.test(src)) ?? '/img/social-share.png';
 
     const title = `${project.title} — Agathe Rapin`;
-    const description = project.description;
-    const url = `/projects/${project.slug}`;
+    const description = project.description[lang];
+    const path = `/projects/${project.slug}`;
+    const url = localePath(lang, path);
 
     return {
         title,
         description,
-        alternates: { canonical: url },
+        alternates: { canonical: url, languages: languageAlternates(path) },
         openGraph: {
             title,
             description,
             url,
             images: [{ url: ogImage, width: 1200, height: 630, alt: project.title }],
             type: 'article',
+            locale: lang === 'fr' ? 'fr_FR' : 'en_US',
         },
         twitter: {
             card: 'summary_large_image',

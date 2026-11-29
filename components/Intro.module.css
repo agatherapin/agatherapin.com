@@ -1,0 +1,517 @@
+/* Home intro — see components/Intro.tsx */
+
+.intro {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    background-color: #000;
+    color: #fff;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    scrollbar-width: none;
+    transition: opacity 0.7s ease;
+}
+
+.intro::-webkit-scrollbar {
+    display: none;
+}
+
+/* Returning visitors: hidden before paint by the inline script in the layout. */
+:global(html[data-intro-seen]) .intro {
+    display: none;
+}
+
+.intro[data-phase='leaving'] {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* ---------- Block 1 — text ---------- */
+
+.block {
+    /* Scroll needed: about 26vh per piece to reveal (6 pieces, the first one is
+       always sharp), then about 45vh to fade the whole block away. */
+    height: calc(100vh + 6 * 26vh + 45vh);
+}
+
+/* Once revealed, the block fades away in place (--exit set in Intro.tsx). */
+.block .pin {
+    opacity: calc(1 - var(--exit, 0));
+    filter: blur(calc(var(--exit, 0) * 6px));
+    transform: translateY(calc(var(--exit, 0) * -40px));
+}
+
+/* ---------- Block 2 — sentence, then skills and tools ---------- */
+
+.transition {
+    /* Starts exactly when block 1 lets go of the screen: no empty screen in between.
+       Height = how long the passage lasts while scrolling (100vh + scroll length). */
+    margin-top: -100vh;
+    height: calc(100vh + 620vh);
+    /* Réglages des bandes : hauteur, largeur fermée, largeur ouverte, espace entre elles */
+    --pill-h: 65vh;
+    --narrow: 10.5vh;
+    --wide: min(53vh, 34vw);
+    --pill-gap: 1.4vh;
+    --pill-radius: 2vh;
+    --tool-size: 4.4vh;
+}
+
+.transition .pin {
+    opacity: var(--fade, 0);
+}
+
+/* The screen of block 2: the sentence and the skills, centred. */
+.pin.stage {
+    overflow: hidden;
+}
+
+.line {
+    display: block;
+    white-space: nowrap;
+}
+
+/* Each word sits behind a mask (clipped at its bottom edge) and rises from it.
+   Once the word has arrived, the mask is opened (nothing gets clipped, the
+   italics included); it closes again straight away when the line goes back down. */
+.mask {
+    display: inline-block;
+    vertical-align: top;
+    padding-bottom: 0.2em;
+    margin-bottom: -0.2em;
+    clip-path: inset(-1em -1em 0 -1em);
+    transition: clip-path 0s;
+}
+
+.line[data-in='true'] .mask {
+    clip-path: inset(-100vh -100vw -100vh -100vw);
+    transition: clip-path 1.5s step-end;
+}
+
+/* Reveal, word by word (like Framer's "Replay on"): each word rises from its mask
+   while going from blurred and transparent to sharp, with a soft landing.
+   It plays again backwards when the line leaves, and again when it comes back.
+   Réglages : durée (1.1s), flou de départ (--reveal-blur), décalage entre mots (110ms). */
+.word,
+.wordItalic {
+    --reveal-blur: 14px;
+    position: relative;
+    display: inline-block;
+    transform: translateY(85%);
+    opacity: 0;
+    filter: blur(var(--reveal-blur));
+    transition:
+        transform 1.1s cubic-bezier(0.16, 1, 0.3, 1),
+        opacity 0.8s ease-out,
+        filter 1s cubic-bezier(0.25, 1, 0.5, 1);
+    transition-delay: calc(var(--i) * 110ms);
+}
+
+.wordItalic {
+    font-style: italic;
+}
+
+.line[data-in='true'] .word,
+.line[data-in='true'] .wordItalic {
+    transform: none;
+    opacity: 1;
+    filter: blur(0);
+}
+
+/* Going back below the mask (scrolling up): quicker, all words together. */
+.line[data-in='false'] .word,
+.line[data-in='false'] .wordItalic {
+    transition-duration: 0.6s, 0.5s, 0.6s;
+    transition-delay: 0s;
+}
+
+/* Leaving at the end of the passage: upwards, blurred, word after word in reading order. */
+.line[data-in='out'] .word,
+.line[data-in='out'] .wordItalic {
+    transform: translateY(-70%);
+    opacity: 0;
+    filter: blur(var(--reveal-blur));
+    transition-duration: 0.7s, 0.55s, 0.7s;
+    transition-timing-function: cubic-bezier(0.5, 0, 0.75, 0), ease-in, ease-in;
+    transition-delay: calc(var(--i) * 60ms);
+}
+
+.pin {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6vw;
+}
+
+/* Lines are set by the \n in the text: they never re-wrap on computers. The size
+   follows the screen width so the longest line always fits. */
+.text {
+    position: relative;
+    font-size: 3.2vw;
+    line-height: 1.22;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+}
+
+/* The signature: same size as the text (a touch larger to match its visual
+   weight, the serif being smaller at equal size), on the last line. */
+.signature {
+    margin-left: 0.15em;
+    font-family: var(--font-serif);
+    font-size: 1.12em;
+    line-height: 0;
+    white-space: nowrap;
+    color: var(--accent, #E5146B);
+}
+
+.signature i {
+    font-style: italic;
+}
+
+/* --k goes from 0 (blurred) to 1 (sharp), sentence by sentence (set in Intro.tsx). */
+.sentence {
+    --k: 0;
+    /* Not yet revealed: blurred but present, so you can tell there is more text. */
+    filter: blur(calc((1 - var(--k)) * 8px));
+    opacity: calc(0.45 + var(--k) * 0.55);
+}
+
+
+
+.tileText {
+    fill: #000;
+    font-family: var(--font-neue-haas), sans-serif;
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: -0.03em;
+}
+
+/* ---------- Skills ---------- */
+
+.skillsWrap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: 8vh;
+    pointer-events: none;
+}
+
+.skillsGroup {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2.6vh;
+}
+
+/* The sentence above the bands (revealed word by word, see .mask / .word). */
+.smallPhrase {
+    font-family: var(--font-serif);
+    font-size: min(3.6vw, 5.6vh);
+    line-height: 1;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+}
+
+.pills {
+    display: flex;
+    gap: var(--pill-gap);
+    list-style: none;
+}
+
+/* A skill: --wt 0 = closed, 1 = open; --pink = how bright its pink is; --in = appearing. */
+.skill {
+    flex: 0 0 calc(var(--narrow) + var(--wt, 0) * (var(--wide) - var(--narrow)));
+    /* Without this, a band can never be narrower than its row of tool logos. */
+    min-width: 0;
+    /* Comes up from below (--in), leaves upwards (--out), blurred and transparent both ways. */
+    opacity: calc(var(--in, 0) - var(--out, 0));
+    transform: translateY(calc((1 - var(--in, 0)) * 12% - var(--out, 0) * 12%));
+    filter: blur(calc((1 - var(--in, 0) + var(--out, 0)) * 10px));
+}
+
+.pill {
+    position: relative;
+    height: var(--pill-h);
+    overflow: hidden;
+    border-radius: var(--pill-radius);
+    /* The pink fades out under the visual as the band opens (no pink edge around the visual). */
+    background: color-mix(in srgb, var(--accent, #E5146B) calc(var(--pink, 0) * (1 - var(--wt, 0)) * 100%), #0e0e0e);
+}
+
+/* Open: the visual fills the whole band (fades in as the band opens). */
+.pillMedia {
+    position: absolute;
+    /* 1px past each edge so the band's own colour never shows along the rounded border. */
+    top: -1px;
+    left: -1px;
+    width: calc(100% + 2px);
+    height: calc(100% + 2px);
+    object-fit: cover;
+    opacity: calc((var(--wt, 0) - 0.25) * 1.6);
+}
+
+/* A light black veil at the bottom so the skill name reads on any visual. */
+.pillShade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.15) 45%, rgba(0, 0, 0, 0.05) 100%);
+    opacity: calc((var(--wt, 0) - 0.25) * 1.6);
+}
+
+/* The skill name, bottom left, once the band is mostly open. */
+.pillTitle {
+    position: absolute;
+    left: 2.8vh;
+    bottom: 2.6vh;
+    width: calc(var(--wide) - 5.6vh);
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: min(5vh, 3.4vw);
+    line-height: 1;
+    color: #fff;
+    opacity: calc((var(--wt, 0) - 0.55) * 2.4);
+}
+
+/* Closed: the skill name, written vertically. */
+.pillLabel {
+    position: absolute;
+    left: 50%;
+    bottom: 2.6vh;
+    writing-mode: vertical-rl;
+    transform: translateX(-50%) rotate(180deg);
+    white-space: nowrap;
+    font-size: clamp(16px, 2.5vh, 24px);
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    color: #fff;
+    opacity: calc(1 - var(--wt, 0) * 3);
+}
+
+/* The tools of a skill, under its band, shown while it is open. */
+.skillTools {
+    display: flex;
+    gap: 0.8vh;
+    height: var(--tool-size);
+    margin-top: 1.4vh;
+    list-style: none;
+}
+
+.tool {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--tool-size);
+    height: var(--tool-size);
+    flex-shrink: 0;
+    border-radius: 22%;
+    background: #161616;
+    /* One after another as the band opens. */
+    opacity: calc((var(--wt, 0) - 0.6 - var(--t, 0) * 0.08) * 4);
+    transform: translateY(calc((1 - min(1, max(0, (var(--wt, 0) - 0.6) * 2.5))) * 30%));
+}
+
+.logo {
+    width: 58%;
+    height: 58%;
+    fill: var(--accent, #E5146B);
+}
+
+/* ---------- Block 3 — call to action ---------- */
+
+.cta {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    /* Rises while the skills finish leaving: no empty screen in between. */
+    margin-top: -25vh;
+    padding: 4vh 6vw 30vh;
+}
+
+.ctaGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    width: min(1100px, 100%);
+}
+
+.ctaButton {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 30px 34px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 999px;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-size: clamp(20px, 2.2vw, 34px);
+    letter-spacing: -0.01em;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.25s ease;
+}
+
+.ctaButton:hover {
+    border-color: #fff;
+    background: #fff;
+    color: #000;
+    transform: translateY(-2px);
+}
+
+/* The two that turn a visit into contact: filled with the accent colour. */
+.ctaMain {
+    border-color: var(--accent, #E5146B);
+    background: var(--accent, #E5146B);
+}
+
+.ctaMain:hover {
+    border-color: #fff;
+}
+
+.ctaIcon {
+    flex-shrink: 0;
+    font-size: 0.9em;
+    transition: transform 0.25s ease;
+}
+
+.ctaButton:hover .ctaIcon {
+    transform: translateX(4px);
+}
+
+/* ---------- Skip ---------- */
+
+.skip {
+    position: fixed;
+    z-index: 3;
+    top: 24px;
+    right: 24px;
+    display: inline-flex;
+    align-items: center;
+    padding: 10px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.4);
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    transition: border-color 0.2s ease;
+}
+
+.skip:hover {
+    border-color: rgba(255, 255, 255, 0.6);
+}
+
+/* ---------- Phone ---------- */
+
+@media (max-width: 640px) {
+    .pin {
+        padding: 0 16px;
+    }
+
+    /* Phones: too narrow for the computer lines, so the text wraps normally. */
+    .text {
+        font-size: 8vw;
+        white-space: normal;
+    }
+
+    .text br {
+        display: none;
+    }
+
+    /* Phones: the bands are stacked and open downwards; the tools sit in a row below. */
+    .transition {
+        --narrow: 6.5vh;
+        --wide: 32vh;
+        --pill-gap: 8px;
+        --pill-radius: 14px;
+        --tool-size: 34px;
+    }
+
+    .skillsWrap {
+        padding: 9vh 16px 0;
+    }
+
+    .skillsGroup {
+        width: 100%;
+        align-items: stretch;
+    }
+
+    .smallPhrase {
+        font-size: 6.4vw;
+    }
+
+    .pills {
+        flex-direction: column;
+    }
+
+    .skill {
+        flex: none;
+    }
+
+    .pill {
+        height: calc(var(--narrow) + var(--wt, 0) * (var(--wide) - var(--narrow)));
+    }
+
+    .pillLabel {
+        left: 20px;
+        bottom: 50%;
+        writing-mode: horizontal-tb;
+        transform: translateY(50%);
+        font-size: 17px;
+    }
+
+    .pillTitle {
+        left: 18px;
+        bottom: 16px;
+        width: calc(100% - 36px);
+        font-size: 30px;
+    }
+
+    /* Tools take room only while their band is open. */
+    .skillTools {
+        height: calc(var(--wt, 0) * (var(--tool-size) + 8px));
+        margin-top: 0;
+        padding-top: calc(var(--wt, 0) * 8px);
+        overflow: hidden;
+    }
+
+    .ctaGrid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .ctaButton {
+        padding: 22px 26px;
+        font-size: 20px;
+    }
+
+    .skip {
+        top: 16px;
+        right: 16px;
+        padding: 8px 14px;
+        font-size: 13px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .word,
+    .wordItalic,
+    .mask {
+        transition: none;
+    }
+
+    .sentence {
+        filter: none;
+        opacity: 1;
+    }
+}
