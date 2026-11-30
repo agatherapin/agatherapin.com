@@ -17,7 +17,7 @@ const COPY = {
 };
 
 function coverStill(p: Project) {
-    return p.cover.poster ?? p.cover.image;
+    return p.cover.still ?? p.cover.poster ?? p.cover.image;
 }
 
 export default function ProjectIndex({ lang, filters }: Readonly<{ lang: Locale; filters: string[] }>) {

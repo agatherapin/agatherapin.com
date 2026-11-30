@@ -51,7 +51,7 @@ function personJsonLd(lang: Locale) {
         jobTitle: 'Junior Digital Designer',
         description: DESCRIPTION[lang],
         url: 'https://agatherapin.com',
-        email: 'mailto:agathe.rapin@outlook.fr',
+        email: 'mailto:agatherapinpro@gmail.com',
         address: { '@type': 'PostalAddress', addressLocality: 'Nantes', addressCountry: 'FR' },
         knowsAbout: ['Web design', 'Interaction design', 'Motion design', 'Branding', 'Typography'],
         sameAs: ['https://www.instagram.com/agatherapin/'],

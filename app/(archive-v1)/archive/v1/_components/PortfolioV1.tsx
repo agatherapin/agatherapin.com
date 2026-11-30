@@ -733,7 +733,7 @@ export default function PortfolioV1() {
                         <strong> Based in Nantes, France<br />
                         link with me<br />
                         <a href="https://www.instagram.com/agatherapin/" target="_blank" rel="noopener noreferrer">@agatherapin</a><br />
-                        <a href="mailto:agathe.rapin@outlook.fr">agathe.rapin@outlook.fr</a></strong>
+                        <a href="mailto:agatherapinpro@gmail.com">agatherapinpro@gmail.com</a></strong>
                     </p>
                 </div>
 
@@ -786,7 +786,7 @@ export default function PortfolioV1() {
                             Based in Nantes, France<br />
                             link with me<br />
                             <a href="https://www.instagram.com/agatherapin/" target="_blank" rel="noopener noreferrer" style={{color: 'inherit', textDecoration: 'none'}}>@agatherapin</a><br />
-                            <a href="mailto:agathe.rapin@outlook.fr" style={{color: 'inherit', textDecoration: 'none'}}>agathe.rapin@outlook.fr</a>
+                            <a href="mailto:agatherapinpro@gmail.com" style={{color: 'inherit', textDecoration: 'none'}}>agatherapinpro@gmail.com</a>
                         </p>
                     </div>
                 </div>

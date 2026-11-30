@@ -84,7 +84,8 @@ export interface Project {
     link?: { href: string; label: T };
     chapters: Chapter[];
     /** Thumbnail used on the canvas and the index. */
-    cover: { image: string; video?: string; poster?: string };
+    /** `still`: the image shown in the Index, when the poster is not a good one (a dark or text-only frame, a portrait). */
+    cover: { image: string; video?: string; poster?: string; still?: string };
     /** Position and size on the home canvas (percent of a tile). */
     canvas: { width: number; aspectRatio: number; top: number; left: number };
     featured?: boolean;
@@ -141,7 +142,7 @@ export const projects: Project[] = [
                 ],
             },
         ],
-        cover: { image: '/img/covers/la-pampa.webp', video: '/img/covers/la-pampa.mp4', poster: '/img/covers/la-pampa.webp' },
+        cover: { image: '/img/covers/la-pampa.webp', video: '/img/covers/la-pampa.mp4', poster: '/img/covers/la-pampa.webp', still: '/img/covers/la-pampa-still.webp' },
         canvas: { width: 320, aspectRatio: 4 / 3, top: 80, left: 53 },
         featured: true,
     },
@@ -332,7 +333,7 @@ export const projects: Project[] = [
                 ],
             },
         ],
-        cover: { image: '/img/rare-stage/back-cover.webp' },
+        cover: { image: '/img/rare-stage/back-cover.webp', still: '/img/rare-stage/rapport-front-back.webp' },
         canvas: { width: 240, aspectRatio: 3 / 4, top: 47, left: 47 },
     },
     {
@@ -430,7 +431,7 @@ export const projects: Project[] = [
                 ],
             },
         ],
-        cover: { image: '/img/covers/suburban.webp', video: '/img/covers/suburban.mp4', poster: '/img/covers/suburban.webp' },
+        cover: { image: '/img/covers/suburban.webp', video: '/img/covers/suburban.mp4', poster: '/img/covers/suburban.webp', still: '/img/suburban/exterieur-mockup-suburban.webp' },
         canvas: { width: 240, aspectRatio: 3 / 4, top: 12, left: 53 },
     },
     {

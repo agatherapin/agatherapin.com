@@ -66,7 +66,7 @@ const COPY = {
     },
 };
 
-const EMAIL = 'agathe.rapin@outlook.fr';
+const EMAIL = 'agatherapinpro@gmail.com';
 
 /**
  * Cuts the text after each comma and full stop: "Penser, accompagner, créer." → 3 pieces.

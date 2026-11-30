@@ -86,7 +86,7 @@ export default function About({ lang }: Readonly<{ lang: Locale }>) {
 
             <div className="about-actions">
                 <a className="about-cta" href={CV_HREF[lang]} download>{t.cv}<Icon name="arrow" rotate={90} className="icon-r" /></a>
-                <a className="about-cta about-cta--ghost" href="mailto:agathe.rapin@outlook.fr">agathe.rapin@outlook.fr</a>
+                <a className="about-cta about-cta--ghost" href="mailto:agatherapinpro@gmail.com">agatherapinpro@gmail.com</a>
             </div>
 
             <div className="about-stat">
@@ -131,7 +131,7 @@ export default function About({ lang }: Readonly<{ lang: Locale }>) {
             <section className="about-section">
                 <h3>{t.contact}</h3>
                 <p className="about-links">
-                    <a href="mailto:agathe.rapin@outlook.fr">agathe.rapin@outlook.fr</a>
+                    <a href="mailto:agatherapinpro@gmail.com">agatherapinpro@gmail.com</a>
                     <a href="https://www.instagram.com/agatherapin/" target="_blank" rel="noopener noreferrer">Instagram @agatherapin<Icon name="out" className="icon-r" /></a>
                     <a href={CV_HREF[other]} download>{t.cvOther}<Icon name="arrow" rotate={90} className="icon-r" /></a>
                 </p>
